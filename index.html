@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1b3a2f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>পাহাড় রাশ</title>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1b1f; }
+  body {
+    font-family: 'Noto Sans Bengali', 'Hind Siliguri', system-ui, -apple-system, sans-serif;
+    color: #fff; touch-action: none; user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hidden { display: none !important; }
+  .overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 16px; background: radial-gradient(ellipse at center, rgba(8,20,24,.25), rgba(5,12,15,.85));
+  }
+  .card {
+    width: min(440px, 100%); max-height: 100%; overflow: auto;
+    background: rgba(12,24,28,.85); backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 20px;
+    text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .logo { width: min(340px, 80%); height: auto; }
+  .sub { opacity: .85; font-size: 15px; line-height: 1.6; margin: 6px 0 4px; }
+  h2 { margin: 6px 0 10px; font-size: 24px; }
+  .vehicles { display: flex; gap: 10px; margin: 16px 0; }
+  .veh {
+    flex: 1; padding: 12px 6px; border-radius: 14px; font: inherit; color: #fff; cursor: pointer;
+    border: 2px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06);
+  }
+  .veh.sel { border-color: #ffc83d; background: rgba(255,200,61,.15); }
+  .veh b { display: block; font-size: 17px; }
+  .veh small { opacity: .75; font-size: 12px; }
+  .btn {
+    width: 100%; padding: 15px; border: 0; border-radius: 14px; font: inherit; font-size: 19px;
+    font-weight: 700; cursor: pointer; margin-top: 8px;
+  }
+  .primary { background: linear-gradient(#ffd45c, #f59e0b); color: #2a1a00; }
+  .secondary { background: rgba(255,255,255,.12); color: #fff; }
+  .best, .hint { opacity: .75; font-size: 14px; margin: 10px 0 0; }
+  .stats { font-size: 18px; line-height: 1.9; margin: 14px 0; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  .tl { position: absolute; top: 12px; left: 12px; display: flex; gap: 10px; align-items: center; }
+  .tr { position: absolute; top: 12px; right: 12px; display: flex; gap: 10px; }
+  .stat {
+    background: rgba(0,0,0,.45); padding: 6px 12px; border-radius: 12px;
+    font-weight: 700; font-size: 17px; text-shadow: 0 1px 4px #000;
+  }
+  .lbl { font-size: 12px; opacity: .8; margin-right: 6px; font-weight: 600; }
+  .ico {
+    pointer-events: auto; width: 44px; height: 44px; border-radius: 12px; border: 0;
+    background: rgba(0,0,0,.45); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+  .gauge { position: absolute; top: 70px; left: 12px; text-shadow: 0 2px 6px #000; }
+  .speed { font-size: 46px; font-weight: 800; line-height: 1; }
+  .speed small { font-size: 14px; margin-left: 6px; font-weight: 600; }
+  .fuel { width: 180px; margin-top: 8px; font-size: 14px; font-weight: 700; }
+  .bar { height: 10px; background: rgba(255,255,255,.2); border-radius: 6px; overflow: hidden; margin-top: 4px; }
+  .bar i { display: block; height: 100%; width: 100%; background: #7cd152; transition: background .2s; }
+  #msg {
+    position: absolute; top: 32%; left: 50%; transform: translateX(-50%);
+    font-size: 26px; font-weight: 800; text-shadow: 0 3px 8px #000; opacity: 0;
+    transition: opacity .25s; white-space: nowrap;
+  }
+  #msg.show { opacity: 1; }
+  .controls {
+    position: absolute; bottom: 14px; left: 14px; right: 14px;
+    display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .group { display: flex; gap: 12px; }
+  .ctl {
+    pointer-events: auto; touch-action: none; width: 84px; height: 84px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.5); background: rgba(0,0,0,.35); color: #fff;
+    font: inherit; font-size: 16px; font-weight: 700;
+  }
+  .ctl.on { background: rgba(255,200,61,.55); }
+  .ctl.pedal { width: 104px; height: 104px; border-radius: 24px; }
+  .toast {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 10;
+    background: rgba(0,0,0,.8); padding: 10px 18px; border-radius: 12px; font-weight: 700;
+  }
+  #rotate { display: none; }
+  @media (orientation: portrait) and (max-width: 900px) {
+    #rotate { display: flex; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="tl">
+    <button id="pauseBtn" class="ico" aria-label="বিরতি">❚❚</button>
+    <div class="stat"><span class="lbl">বাকি</span><span id="dist">০</span> মি</div>
+  </div>
+  <div class="tr">
+    <div class="stat"><span class="lbl">কয়েন</span><span id="coins">০</span></div>
+    <div class="stat"><span class="lbl">সময়</span><span id="time">০০:০০.০</span></div>
+  </div>
+  <div class="gauge">
+    <div class="speed"><span id="speed">০</span><small>কিমি/ঘণ্টা</small></div>
+    <div class="fuel"><span>তেল</span><div class="bar"><i id="fuelBar"></i></div></div>
+  </div>
+  <div id="msg"></div>
+  <div class="controls">
+    <div class="group">
+      <button class="ctl" data-k="left" aria-label="বামে">◀</button>
+      <button class="ctl" data-k="right" aria-label="ডানে">▶</button>
+    </div>
+    <div class="group">
+      <button class="ctl pedal" data-k="brake">ব্রেক</button>
+      <button class="ctl pedal" data-k="gas">গতি</button>
+    </div>
+  </div>
+</div>
+
+<div id="menu" class="overlay">
+  <div class="card">
+    <img class="logo" src="icons/logo.svg" alt="পাহাড় রাশ">
+    <p class="sub">পাহাড়ি রাস্তায় তেল ভরো, কয়েন কুড়াও, পাথর এড়িয়ে শেষ লাইনে পৌঁছাও।</p>
+    <div class="vehicles">
+      <button class="veh" data-v="jeep"><b>জিপ</b><small>ভারসাম্যপূর্ণ</small></button>
+      <button class="veh" data-v="pickup"><b>পিকআপ</b><small>দ্রুতগামী</small></button>
+      <button class="veh" data-v="truck"><b>ট্রাক</b><small>ভারী, ধীর</small></button>
+    </div>
+    <button id="startBtn" class="btn primary">খেলা শুরু করো</button>
+    <p class="best">সেরা সময়: <span id="best">—</span></p>
+    <p class="hint">কীবোর্ড: ↑ ↓ ← → বা WASD · Space = ব্রেক · P = বিরতি</p>
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="card">
+    <h2>বিরতি</h2>
+    <button id="resumeBtn" class="btn primary">চালিয়ে যাও</button>
+    <button id="restartBtn" class="btn secondary">আবার শুরু করো</button>
+    <button id="pauseMenuBtn" class="btn secondary">মূল মেনু</button>
+  </div>
+</div>
+
+<div id="end" class="overlay hidden">
+  <div class="card">
+    <h2 id="endTitle">শেষ</h2>
+    <p class="sub" id="endSub"></p>
+    <div class="stats" id="endStats"></div>
+    <button id="endRetryBtn" class="btn primary">আবার খেলো</button>
+    <button id="endMenuBtn" class="btn secondary">মূল মেনু</button>
+  </div>
+</div>
+
+<div id="rotate" class="overlay">
+  <div class="card">
+    <h2>ফোনটি আড়াআড়ি করে ধরো</h2>
+    <p class="sub">ভালো অভিজ্ঞতার জন্য ফোনটি পাশে (landscape) ঘুরিয়ে খেলো।</p>
+  </div>
+</div>
+
+<div id="update" class="toast hidden">নতুন আপডেট আসছে…</div>
+
+<script type="module" src="game.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) return; // first install: no reload needed
+      const t = document.getElementById('update');
+      t.classList.remove('hidden');
+      setTimeout(() => location.reload(), 1500);
+    });
+  }
+</script>
+</body>
+</html>

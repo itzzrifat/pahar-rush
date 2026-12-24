@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260">
+  <defs>
+    <linearGradient id="title" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe27a"/>
+      <stop offset="1" stop-color="#f08a24"/>
+    </linearGradient>
+  </defs>
+  <path d="M30 220 L150 110 L200 150 L300 58 L380 138 L440 92 L610 220 Z" fill="#1f4d3a" opacity=".9"/>
+  <path d="M60 222 L170 132 L232 172 L322 90 L420 178 L500 130 L620 222 Z" fill="#2f6b4f"/>
+  <path d="M26 232 Q320 176 614 232" stroke="#333" stroke-width="24" fill="none" stroke-linecap="round"/>
+  <path d="M26 232 Q320 176 614 232" stroke="#ffd45c" stroke-width="3" stroke-dasharray="14 14" fill="none"/>
+  <text x="320" y="122" text-anchor="middle" font-family="Noto Sans Bengali, Hind Siliguri, sans-serif" font-weight="800" font-size="92" fill="url(#title)" stroke="#2a1400" stroke-width="9" paint-order="stroke">পাহাড় রাশ</text>
+  <text x="320" y="170" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="24" letter-spacing="9" fill="#ffffff" stroke="#000" stroke-width="3" paint-order="stroke">PAHAR RUSH</text>
+</svg>
